@@ -21,14 +21,60 @@ interface ShikharGameGameProps {
   initialSessionId?: number | null;
   onStandingsRefresh: () => void;
   onGameComplete: () => void;
+  switchPlayerWallet?: (num: 1 | 2) => Promise<void>;
 }
 
-const STARTING_CHIPS = 100;
+// ─── Pokerland Top Nav ───────────────────────────────────────────────────────
+function TopNav({
+  userAddress, sessionId, statusMsg, isMyTurn, isFinished,
+  zkEnabled, onChainEnabled, onToggleZK, onToggleOnChain,
+  myPlayerNum, onSwitchPlayer, onExit
+}: any) {
+  return (
+    <header className="w-full h-16 border-b-2 border-white flex items-center justify-between px-6 bg-[#0f0f0f] z-50 shrink-0">
+      <div className="flex items-center gap-4">
+        {onExit && (
+          <button onClick={onExit} className="text-white hover:text-[#fdda24] font-bold text-xl transition-colors">←</button>
+        )}
+        <div className="flex items-center gap-2">
+          <div className="w-4 h-4 bg-white rotate-45" />
+          <span className="font-bold text-lg tracking-wider text-white uppercase">zkPoker</span>
+        </div>
+      </div>
 
-export function ShikharGameGame({ userAddress, onGameComplete }: ShikharGameGameProps) {
+      {sessionId && (
+        <div className="hidden md:flex items-center gap-3 border-2 border-white px-4 py-1.5 bg-black rounded-full shadow-[4px_4px_0_white]">
+          <span className="text-xs font-black text-gray-400">SESSION #{sessionId}</span>
+          <div className={`w-2 h-2 rounded-full ${isMyTurn ? 'bg-[#fdda24] animate-pulse' : 'bg-gray-600'}`} />
+          <span className={`text-xs font-black uppercase tracking-widest ${isMyTurn ? 'text-[#fdda24]' : 'text-white'}`}>
+            {statusMsg || 'Waiting...'}
+          </span>
+        </div>
+      )}
+
+      <div className="flex items-center gap-4">
+        <div className="hidden sm:flex items-center gap-2">
+          <button onClick={onToggleZK} className={`px-3 py-1 text-xs font-black border-2 transition-all ${zkEnabled ? 'bg-white text-black border-white' : 'bg-transparent text-gray-500 border-gray-600'}`}>ZK</button>
+          <button onClick={onToggleOnChain} className={`px-3 py-1 text-xs font-black border-2 transition-all ${onChainEnabled ? 'bg-[#fdda24] text-black border-[#fdda24]' : 'bg-transparent text-gray-500 border-gray-600'}`}>ON-CHAIN</button>
+        </div>
+        {devWalletService.getPlayer2Address() && (
+          <button onClick={onSwitchPlayer} className="px-3 py-1.5 bg-black text-white text-[10px] font-black uppercase border-2 border-white hover:bg-white hover:text-black transition-all">
+            P{myPlayerNum === 1 ? 2 : 1}
+          </button>
+        )}
+        <div className="flex items-center gap-2 border-2 border-[#fdda24] px-3 py-1.5 bg-black text-[#fdda24] shadow-[2px_2px_0_#fdda24]">
+          <div className="w-2 h-2 rounded-full bg-green-500" />
+          <span className="text-xs font-bold font-mono">{userAddress ? `${userAddress.slice(0, 4)}...${userAddress.slice(-4)}` : '—'}</span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+export function ShikharGameGame({ userAddress, switchPlayerWallet }: ShikharGameGameProps) {
   const { getContractSigner } = useWallet();
 
-  // ---- State ----
   const [mode, setMode] = useState<'lobby' | 'playing'>('lobby');
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessionInput, setSessionInput] = useState('');
