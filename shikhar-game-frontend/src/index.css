@@ -1,100 +1,48 @@
-/* =========================================================================
-   Base & Resets
-   ========================================================================= */
-@import url("https://fonts.googleapis.com/css2?family=Modak&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700;900&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,700;0,9..40,900;1,9..40,700&display=swap');
 @import "tailwindcss";
+@config "../tailwind.config.js";
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+/* Explicit sources for Tailwind v4 in this standalone frontend */
+@source "../index.html";
+@source "./**/*.{js,ts,jsx,tsx}";
 
-:root {
-  --font-display: "Modak", cursive;
-  --font-body: "Inter", sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
-}
+/* ============================================================
+   Base Reset
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 2; }
 
-html,
+html { scroll-behavior: smooth; }
+
 body {
-  width: 100%;
-  min-height: 100vh;
-  font-family: var(--font-body);
-  background-color: #0f0f0f;
-  color: white;
-  overflow-x: hidden;
-}
-
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* =========================================================================
-   Theme 1: Pokerland Brutalist (Landing Page)
-   ========================================================================= */
-body.theme-brutalist {
-  background-color: #0f0f0f;
-  color: white;
-}
-
-.theme-brutalist-card {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 2rem;
-  margin: 2rem;
-}
-
-/* =========================================================================
-   Theme 2: BESTbet Casino (Gameplay Page)
-   ========================================================================= */
-body.theme-casino {
-  background-color: #0c0919; /* Deep purple dark */
-  background-image: url("/casino-bg.png");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
+  font-family: 'Inter', 'DM Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #0f0f0f;
   color: #ffffff;
-  /* Add a dark overlay to ensure UI elements pop over the photoreal bg */
-  box-shadow: inset 0 0 0 2000px rgba(12, 9, 25, 0.65);
+  min-height: 100dvh;
 }
 
-.theme-casino-card {
-  background: rgba(20, 15, 45, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 24px;
-  padding: 2rem;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+/* Brutalist utilities */
+.brutalist-border {
+  border: 2px solid white;
 }
 
-/* Utility overrides for legacy components matching theme 2 */
-.theme-casino .card {
-  background: rgba(20, 15, 45, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  color: white;
+.brutalist-shadow {
+  box-shadow: 4px 4px 0px white;
 }
 
-.theme-casino input,
-.theme-casino select {
-  background: rgba(0, 0, 0, 0.5);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+.brutalist-shadow-yellow {
+  box-shadow: 4px 4px 0px #fdda24;
 }
 
-.theme-casino button {
-  background: linear-gradient(180deg, #5b36ff 0%, #3e1bd6 100%);
-  color: white;
-  border: none;
-  box-shadow: 0 4px 12px rgba(91, 54, 255, 0.3);
+.brutalist-button {
+  transition: all 0.1s ease;
+}
+.brutalist-button:active {
+  transform: translate(4px, 4px);
+  box-shadow: none !important;
 }
 
-.theme-casino button:hover {
-  background: linear-gradient(180deg, #6c4aff 0%, #4d27f2 100%);
-  transform: translateY(-1px);
-}
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
