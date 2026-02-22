@@ -1,6 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,600&display=swap");
-@import "tailwindcss/theme";
-@import "tailwindcss/utilities";
+/* =========================================================================
+   Base & Resets
+   ========================================================================= */
+@import url("https://fonts.googleapis.com/css2?family=Modak&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700;900&display=swap");
+@import "tailwindcss";
 
 * {
   margin: 0;
@@ -9,48 +11,19 @@
 }
 
 :root {
-  --font-display: "Lora", "Times New Roman", serif;
-  --font-serif: "Lora", "Times New Roman", serif;
-  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", "Fira Code", "JetBrains Mono", monospace;
-  --color-bg: #f6f7f8;
-  --color-surface: #ffffff;
-  --color-surface-warm: #d6d2c4;
-  --color-ink: #0f0f0f;
-  --color-ink-muted: #3f3f3f;
-  --color-accent: #fdda24;
-  --color-accent-strong: #002e5d;
-  --color-highlight: #b7ace8;
-  --color-teal: #00a7b5;
-  --color-border: rgba(15, 15, 15, 0.12);
-  --color-success: #00a7b5;
-  --color-warning: #fdda24;
-  --color-error: #c8463b;
-  --color-info: #002e5d;
-  --radius-lg: 28px;
-  --radius-md: 18px;
-  --radius-sm: 12px;
-  --shadow-soft: 0 24px 54px rgba(0, 0, 0, 0.08);
-  --shadow-tight: 0 10px 24px rgba(0, 0, 0, 0.08);
+  --font-display: "Modak", cursive;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
 }
 
-html {
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  background: var(--color-bg);
-}
-
+html,
 body {
-  font-family: var(--font-body);
-  font-feature-settings: "rlig" 1, "calt" 1;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  width: 100%;
   min-height: 100vh;
-  background: radial-gradient(1200px circle at 15% -10%, rgba(253, 218, 36, 0.2), transparent 65%),
-    radial-gradient(1000px circle at 85% 5%, rgba(183, 172, 232, 0.2), transparent 70%),
-    var(--color-bg);
-  color: var(--color-ink);
-  line-height: 1.6;
+  font-family: var(--font-body);
+  background-color: #0f0f0f;
+  color: white;
+  overflow-x: hidden;
 }
 
 #root {
@@ -59,112 +32,69 @@ body {
   flex-direction: column;
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: -0.015em;
+/* =========================================================================
+   Theme 1: Pokerland Brutalist (Landing Page)
+   ========================================================================= */
+body.theme-brutalist {
+  background-color: #0f0f0f;
+  color: white;
 }
 
-a {
-  color: var(--color-ink);
-  text-decoration: none;
-}
-
-a:hover {
-  color: var(--color-accent-strong);
-}
-
-::selection {
-  background: var(--color-accent);
-  color: var(--color-ink);
-}
-
-button {
-  padding: 0.75rem 1.6rem;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-  font-family: var(--font-body);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-  cursor: pointer;
-  border: 1px solid var(--color-ink);
-  background: var(--color-accent);
-  color: var(--color-ink);
-  font-size: 0.875rem;
-}
-
-button:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-tight);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.btn-secondary {
+.theme-brutalist-card {
   background: transparent;
-  color: var(--color-ink);
-  border-color: var(--color-ink);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 2rem;
 }
 
-input,
-textarea,
-select {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  width: 100%;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--color-ink);
+/* =========================================================================
+   Theme 2: BESTbet Casino (Gameplay Page)
+   ========================================================================= */
+body.theme-casino {
+  background-color: #0c0919; /* Deep purple dark */
+  background-image: url("/casino-bg.png");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: #ffffff;
+  /* Add a dark overlay to ensure UI elements pop over the photoreal bg */
+  box-shadow: inset 0 0 0 2000px rgba(12, 9, 25, 0.65);
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: var(--color-ink);
-  box-shadow: 0 0 0 3px rgba(253, 218, 36, 0.35);
+.theme-casino-card {
+  background: rgba(20, 15, 45, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  padding: 2rem;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
 }
 
-.card {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  padding: 1.8rem;
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-soft);
+/* Utility overrides for legacy components matching theme 2 */
+.theme-casino .card {
+  background: rgba(20, 15, 45, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  color: white;
 }
 
-.notice {
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.9);
-  font-weight: 600;
+.theme-casino input,
+.theme-casino select {
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.notice.error {
-  color: var(--color-error);
+.theme-casino button {
+  background: linear-gradient(180deg, #5b36ff 0%, #3e1bd6 100%);
+  color: white;
+  border: none;
+  box-shadow: 0 4px 12px rgba(91, 54, 255, 0.3);
 }
 
-.notice.success {
-  color: var(--color-success);
-}
-
-.notice.info {
-  color: var(--color-info);
-}
-
-.gradient-text {
-  background: linear-gradient(120deg, var(--color-accent), var(--color-teal));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.theme-casino button:hover {
+  background: linear-gradient(180deg, #6c4aff 0%, #4d27f2 100%);
+  transform: translateY(-1px);
 }
