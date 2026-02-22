@@ -398,11 +398,28 @@ impl ShikharGameContract {
         if game.winner.is_some() { return Err(Error::GameAlreadyEnded); }
         if player != game.player1 && player != game.player2 { return Err(Error::NotPlayer); }
 
-        // Minimal demo integration: require payloads to be present.
-        // Real RiscZero proof verification is not implemented on-chain yet.
+        // Hackathon Note: Minimal demo integration.
+        // In this prototype, we require payloads to be present.
         if zk_receipt.is_empty() || public_inputs.is_empty() {
             return Err(Error::InvalidProof);
         }
+
+        // =========================================================================================
+        // TODO (Production): Replace below with real RISC Zero Soroban Verifier call
+        // =========================================================================================
+        // 1. Decode the public inputs from the ZK proof journal.
+        // let decoded_public_inputs: PokerPublicInputs = PublicInputs::deserialize(&env, &public_inputs)?;
+        
+        // 2. Verify that the proof's public inputs EXACTLY match our on-chain trusted state.
+        // if decoded_public_inputs.session_id != game.session_id { return Err(Error::InvalidProof); }
+        // if decoded_public_inputs.p1_commitment != game.p1_commitment.unwrap() { return Err(Error::InvalidProof); }
+        // if decoded_public_inputs.p2_commitment != game.p2_commitment.unwrap() { return Err(Error::InvalidProof); }
+        // if decoded_public_inputs.winner_address != player { return Err(Error::InvalidProof); }
+        
+        // 3. Call the RISC Zero Verifier Contract natively deployed on Soroban.
+        // let verifier_client = RiscZeroVerifierClient::new(&env, &VERIFIER_CONTRACT_ID);
+        // verifier_client.verify(&zk_receipt, &IMAGE_ID, &public_inputs);
+        // =========================================================================================
 
         game.phase = GamePhase::Finished;
         game.winner = Some(player.clone());
