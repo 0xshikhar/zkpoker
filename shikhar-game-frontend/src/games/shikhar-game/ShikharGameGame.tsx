@@ -4,24 +4,14 @@ import { ShikharGameService } from './shikharGameService';
 import { SHIKHAR_GAME_CONTRACT } from '@/utils/constants';
 import { type Game, GAME_PHASES, BET_ACTION_MAP, type BetActionString as BetAction } from './bindings';
 import { devWalletService } from '@/services/devWalletService';
-import {
-  type Card, type PokerGameState,
-  initializePokerGame,
-} from './engine/pokerEngine';
-import { determineWinner, getAvailableActions, getCallAmount } from './engine/gameStateMachine';
+import { type Card, type PokerGameState, initializePokerGame } from './engine/pokerEngine';
+import { determineWinner } from './engine/gameStateMachine';
 import { simulateProofGeneration, verifyProof, type ZKProof } from './zk/proofSimulator';
 import { PokerTable } from './ui/PokerTable';
-import { WinnerAnnouncement, ZKProofOverlay, DemoToggles } from './ui/GameStatus';
-
-// ============================================================================
-// Service
-// ============================================================================
+import { WinnerAnnouncement, ZKProofOverlay } from './ui/GameStatus';
 
 const service = new ShikharGameService(SHIKHAR_GAME_CONTRACT);
-
-// ============================================================================
-// Component
-// ============================================================================
+const STARTING_CHIPS = 100;
 
 interface ShikharGameGameProps {
   userAddress: string;
@@ -49,7 +39,6 @@ export function ShikharGameGame({ userAddress, onGameComplete }: ShikharGameGame
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // ZK state
   const [zkEnabled, setZkEnabled] = useState(true);
   const [onChainEnabled, setOnChainEnabled] = useState(true);
   const [zkProving, setZkProving] = useState(false);
@@ -58,105 +47,46 @@ export function ShikharGameGame({ userAddress, onGameComplete }: ShikharGameGame
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // ---- Derive local poker state from on-chain game ----
   const syncLocalFromChain = useCallback((g: Game) => {
     const seed = Number(g.deck_seed) || (sessionId ?? 1);
     const base = initializePokerGame(seed, g.player1, g.player2, STARTING_CHIPS);
-
     const phaseMap: Record<number, PokerGameState['phase']> = {
-      [GAME_PHASES.Setup]: 'WAITING',
-      [GAME_PHASES.PreFlop]: 'PREFLOP',
-      [GAME_PHASES.Flop]: 'FLOP',
-      [GAME_PHASES.Turn]: 'TURN',
-      [GAME_PHASES.River]: 'RIVER',
-      [GAME_PHASES.Showdown]: 'SHOWDOWN',
-      [GAME_PHASES.Finished]: 'FINISHED',
+      [GAME_PHASES.Setup]: 'WAITING', [GAME_PHASES.PreFlop]: 'PREFLOP', [GAME_PHASES.Flop]: 'FLOP',
+      [GAME_PHASES.Turn]: 'TURN', [GAME_PHASES.River]: 'RIVER', [GAME_PHASES.Showdown]: 'SHOWDOWN', [GAME_PHASES.Finished]: 'FINISHED',
     };
-
-    // Deal community cards based on phase
-    let deckIndex = base.deckIndex;
-    let communityCards: Card[] = [];
-    if (g.phase >= GAME_PHASES.Flop) {
-      communityCards = base.deck.slice(deckIndex, deckIndex + 3);
-      deckIndex += 3;
-    }
-    if (g.phase >= GAME_PHASES.Turn) {
-      communityCards.push(base.deck[deckIndex]);
-      deckIndex++;
-    }
-    if (g.phase >= GAME_PHASES.River || g.phase >= GAME_PHASES.Showdown) {
-      communityCards.push(base.deck[deckIndex]);
-      deckIndex++;
-    }
+    let deckIndex = base.deckIndex; let communityCards: Card[] = [];
+    if (g.phase >= GAME_PHASES.Flop) { communityCards = base.deck.slice(deckIndex, deckIndex + 3); deckIndex += 3; }
+    if (g.phase >= GAME_PHASES.Turn) { communityCards.push(base.deck[deckIndex]); deckIndex++; }
+    if (g.phase >= GAME_PHASES.River || g.phase >= GAME_PHASES.Showdown) { communityCards.push(base.deck[deckIndex]); deckIndex++; }
 
     let winner: 1 | 2 | 'tie' | null = null;
     let winnerHand: string | null = null;
-    if (g.winner) {
-      winner = g.winner === g.player1 ? 1 : 2;
-      winnerHand = g.p1_folded ? 'Opponent Folded' : g.p2_folded ? 'Opponent Folded' : 'Best Hand';
-    }
+    if (g.winner) { winner = g.winner === g.player1 ? 1 : 2; winnerHand = g.p1_folded || g.p2_folded ? 'Opponent Folded' : 'Best Hand'; }
 
     const local: PokerGameState = {
-      ...base,
-      deckIndex,
-      communityCards,
-      pot: Number(g.pot),
-      currentBet: Number(g.current_bet),
-      lastRaiseAmount: Number(g.current_bet) || 2,
-      player1: {
-        ...base.player1,
-        chips: Number(g.p1_chips),
-        currentBet: Number(g.p1_bet),
-        totalBetThisHand: STARTING_CHIPS - Number(g.p1_chips),
-        folded: g.p1_folded,
-        isAllIn: Number(g.p1_chips) === 0 && !g.p1_folded,
-      },
-      player2: {
-        ...base.player2,
-        chips: Number(g.p2_chips),
-        currentBet: Number(g.p2_bet),
-        totalBetThisHand: STARTING_CHIPS - Number(g.p2_chips),
-        folded: g.p2_folded,
-        isAllIn: Number(g.p2_chips) === 0 && !g.p2_folded,
-      },
-      phase: phaseMap[g.phase] || 'WAITING',
-      activePlayer: (g.active_player === 1 ? 1 : 2) as 1 | 2,
-      roundActions: g.round_actions,
-      winner,
-      winnerHand,
+      ...base, deckIndex, communityCards, pot: Number(g.pot), currentBet: Number(g.current_bet), lastRaiseAmount: Number(g.current_bet) || 2,
+      player1: { ...base.player1, chips: Number(g.p1_chips), currentBet: Number(g.p1_bet), totalBetThisHand: STARTING_CHIPS - Number(g.p1_chips), folded: g.p1_folded, isAllIn: Number(g.p1_chips) === 0 && !g.p1_folded },
+      player2: { ...base.player2, chips: Number(g.p2_chips), currentBet: Number(g.p2_bet), totalBetThisHand: STARTING_CHIPS - Number(g.p2_chips), folded: g.p2_folded, isAllIn: Number(g.p2_chips) === 0 && !g.p2_folded },
+      phase: phaseMap[g.phase] || 'WAITING', activePlayer: (g.active_player === 1 ? 1 : 2) as 1 | 2, roundActions: g.round_actions, winner, winnerHand,
     };
 
-    if (g.phase >= GAME_PHASES.Showdown && communityCards.length === 5 && !g.p1_folded && !g.p2_folded) {
-      const evaluated = determineWinner(local);
-      setLocalGame(evaluated);
-    } else {
-      setLocalGame(local);
-    }
+    if (g.phase >= GAME_PHASES.Showdown && communityCards.length === 5 && !g.p1_folded && !g.p2_folded) setLocalGame(determineWinner(local));
+    else setLocalGame(local);
   }, [sessionId]);
 
-  // ---- Poll on-chain game state ----
   const pollGame = useCallback(async () => {
     if (!sessionId) return;
     try {
       const g = await service.getGame(sessionId);
-      if (g) {
-        setOnChainGame(g);
-        syncLocalFromChain(g);
-
-        if (g.phase === GAME_PHASES.Setup) {
-          const committed = (g.p1_commitment ? 1 : 0) + (g.p2_commitment ? 1 : 0);
-          setStatusMsg(committed < 2 ? 'Waiting for both players to commit...' : 'Starting...');
-        } else if (g.winner) {
-          setStatusMsg(g.winner === userAddress ? '🏆 You won!' : '😔 You lost');
-        } else if (Number(g.active_player) === myPlayerNum) {
-          setStatusMsg('🎯 Your turn — make your move!');
-        } else {
-          setStatusMsg('⏳ Waiting for opponent...');
-        }
-      }
-    } catch {
-      // Game not found yet
-    }
+      if (!g) return;
+      setOnChainGame(g); syncLocalFromChain(g);
+      if (g.phase === GAME_PHASES.Setup) {
+        const committed = (g.p1_commitment ? 1 : 0) + (g.p2_commitment ? 1 : 0);
+        setStatusMsg(committed < 2 ? 'COMMIT DECKS...' : 'STARTING');
+      } else if (g.winner) setStatusMsg(g.winner === userAddress ? 'YOU WON!' : 'YOU LOST');
+      else if (Number(g.active_player) === myPlayerNum) setStatusMsg('YOUR TURN');
+      else setStatusMsg('WAITING FOR OPPONENT');
+    } catch { /* not found yet */ }
   }, [sessionId, userAddress, myPlayerNum, syncLocalFromChain]);
 
   useEffect(() => {
@@ -167,161 +97,80 @@ export function ShikharGameGame({ userAddress, onGameComplete }: ShikharGameGame
     }
   }, [mode, sessionId, pollGame]);
 
-  // ---- Actions ----
-
   const createGame = async () => {
-    setLoading(true);
-    setError('');
+    setLoading(true); setError('');
     try {
       const sid = Math.floor(Math.random() * 1000000) + 1;
-      setSessionId(sid);
-      setMyPlayerNum(1);
-
+      setSessionId(sid); setMyPlayerNum(1);
       const p2Addr = devWalletService.getPlayer2Address();
-      if (!p2Addr) {
-        setError('Player 2 wallet not found. Run "bun run setup" first.');
-        setLoading(false);
-        return;
-      }
-
-      setStatusMsg('Creating game on-chain...');
-
+      if (!p2Addr) { setError('Player 2 dev wallet not found (run setup)'); setLoading(false); return; }
+      setStatusMsg('CREATING GAME');
       const signer = getContractSigner();
-
-      // Multi-sig: P1 prepares auth, P2 signs, then finalize
-      const xdr = await service.prepareStartGame(
-        sid, userAddress, p2Addr, 100n, 100n, signer
-      );
-
+      const xdr = await service.prepareStartGame(sid, userAddress, p2Addr, 100n, 100n, signer);
       const p2Signer = devWalletService.getPlayer2Signer();
-      const finalXdr = await service.importAndSignAuthEntry(
-        xdr, p2Addr, 100n, p2Signer
-      );
+      const finalXdr = await service.importAndSignAuthEntry(xdr, p2Addr, 100n, p2Signer);
       await service.finalizeStartGame(finalXdr, p2Addr, p2Signer);
-
-      // Commit decks (both players)
       try {
-        const commitment1 = new Uint8Array(32);
-        crypto.getRandomValues(commitment1);
         const client1 = service.createSigningClient(userAddress, signer);
-        const commitTx1 = await client1.commit_deck({
-          session_id: sid,
-          player: userAddress,
-          commitment: Buffer.from(commitment1),
-        });
-        await commitTx1.signAndSend();
-      } catch (e) { console.log('P1 commit:', e); }
-
+        await (await client1.commit_deck({ session_id: sid, player: userAddress, commitment: Buffer.from(crypto.getRandomValues(new Uint8Array(32))) })).signAndSend();
+      } catch (e) { }
       try {
-        const commitment2 = new Uint8Array(32);
-        crypto.getRandomValues(commitment2);
         const client2 = service.createSigningClient(p2Addr, p2Signer);
-        const commitTx2 = await client2.commit_deck({
-          session_id: sid,
-          player: p2Addr,
-          commitment: Buffer.from(commitment2),
-        });
-        await commitTx2.signAndSend();
-      } catch (e) { console.log('P2 commit:', e); }
-
-      setMode('playing');
-      setStatusMsg(`Game created! Session: ${sid}`);
-    } catch (e: any) {
-      console.error('Create game error:', e);
-      setError(e?.message || 'Failed to create game');
-    }
+        await (await client2.commit_deck({ session_id: sid, player: p2Addr, commitment: Buffer.from(crypto.getRandomValues(new Uint8Array(32))) })).signAndSend();
+      } catch (e) { }
+      setMode('playing'); setStatusMsg(`TX SUBMITTED #${sid}`);
+    } catch (e: any) { setError(e?.message || 'Failed to create game'); }
     setLoading(false);
   };
 
   const joinGame = async () => {
     const sid = parseInt(sessionInput);
-    if (!sid) { setError('Enter a valid session ID'); return; }
-    setSessionId(sid);
-    setLoading(true);
-    setError('');
-
+    if (!sid) { setError('INVALID SESSION ID'); return; }
+    setSessionId(sid); setLoading(true); setError('');
     try {
       let g = await service.getGame(sid);
-      // Testnet reads can lag briefly after create/finalize; retry before failing.
-      for (let i = 0; !g && i < 4; i++) {
-        await new Promise((r) => setTimeout(r, 1200));
-        g = await service.getGame(sid);
-      }
-      if (!g) { setError('Game not found'); setLoading(false); return; }
-
+      for (let i = 0; !g && i < 4; i++) { await new Promise(r => setTimeout(r, 1200)); g = await service.getGame(sid); }
+      if (!g) { setError('GAME NOT FOUND'); setLoading(false); return; }
       if (userAddress === g.player1) setMyPlayerNum(1);
       else if (userAddress === g.player2) setMyPlayerNum(2);
-      else { setError('You are not a player in this game'); setLoading(false); return; }
-
-      setMode('playing');
-      setStatusMsg('Joined game!');
-    } catch (e: any) {
-      setError(e?.message || 'Failed to join game');
-    }
+      else { setError('NOT YOUR GAME'); setLoading(false); return; }
+      setMode('playing'); setStatusMsg('JOINED');
+    } catch (e: any) { setError(e?.message || 'Failed to join game'); }
     setLoading(false);
   };
 
   const handleBet = async (action: BetAction, amount?: number) => {
     if (!sessionId || !localGame) return;
-    setLoading(true);
-    setError('');
-
+    setLoading(true); setError('');
     try {
       const signer = getContractSigner();
-      const actionNum = BET_ACTION_MAP[action];
-
-      // Submit bet on-chain via service
-      await service.placeBet(sessionId, userAddress, actionNum, BigInt(amount || 0), signer);
-
-      // After bet, check if round should advance
+      await service.placeBet(sessionId, userAddress, BET_ACTION_MAP[action], BigInt(amount || 0), signer);
       await new Promise(r => setTimeout(r, 1500));
-      const updatedGame = await service.getGame(sessionId);
-      if (updatedGame && updatedGame.round_actions >= 2 && updatedGame.phase !== GAME_PHASES.Finished) {
-        const p1m = Number(updatedGame.p1_bet) >= Number(updatedGame.current_bet) || Number(updatedGame.p1_chips) === 0;
-        const p2m = Number(updatedGame.p2_bet) >= Number(updatedGame.current_bet) || Number(updatedGame.p2_chips) === 0;
-        if (p1m && p2m) {
-          try {
-            await service.advanceRound(sessionId, userAddress, signer);
-          } catch (e) { console.log('Advance:', e); }
+      const g = await service.getGame(sessionId);
+      if (g && g.round_actions >= 2 && g.phase !== GAME_PHASES.Finished) {
+        if ((Number(g.p1_bet) >= Number(g.current_bet) || Number(g.p1_chips) === 0) && (Number(g.p2_bet) >= Number(g.current_bet) || Number(g.p2_chips) === 0)) {
+          try { await service.advanceRound(sessionId, userAddress, signer); } catch (e) { }
         }
       }
-
       await pollGame();
-    } catch (e: any) {
-      console.error('Bet error:', e);
-      setError(e?.message || 'Bet failed');
-    }
+    } catch (e: any) { setError(e?.message || 'Beting failed'); }
     setLoading(false);
   };
 
   const handleShowdown = async () => {
     if (!localGame || !sessionId) return;
-    setZkProving(true);
-    setZkProgress(0);
-
+    setZkProving(true); setZkProgress(0);
     let proof = await simulateProofGeneration(localGame, setZkProgress);
-    proof = await verifyProof(proof);
-    setZkProof(proof);
-    setZkProving(false);
-
-    const result = determineWinner(localGame);
-    setLocalGame(result);
-
-    // Claim win on-chain
+    proof = await verifyProof(proof); setZkProof(proof); setZkProving(false);
+    const result = determineWinner(localGame); setLocalGame(result);
     if (result.winner && result.winner !== 'tie') {
-      const winnerAddr = result.winner === 1 ? result.player1.address : result.player2.address;
-      if (winnerAddr === userAddress) {
+      const wAddr = result.winner === 1 ? result.player1.address : result.player2.address;
+      if (wAddr === userAddress) {
         try {
           const signer = getContractSigner();
-          const zkReceipt = Buffer.from(JSON.stringify(proof));
-          const publicInputs = Buffer.from(JSON.stringify({
-            sessionId,
-            claimedWinner: winnerAddr,
-            communityCards: result.communityCards.map((c) => `${c.rank}${c.suit}`),
-          }));
-          await service.claimWin(sessionId, userAddress, zkReceipt, publicInputs, signer);
-          setStatusMsg('🏆 You won! Claimed on-chain.');
-        } catch (e) { console.log('Claim:', e); }
+          await service.claimWin(sessionId, userAddress, Buffer.from(JSON.stringify(proof)), Buffer.from(JSON.stringify({ sessionId, claimedWinner: wAddr, communityCards: result.communityCards.map(c => `${c.rank}${c.suit}`) })), signer);
+          setStatusMsg('PRIZE CLAIMED');
+        } catch (e) { }
       }
     }
     await pollGame();
