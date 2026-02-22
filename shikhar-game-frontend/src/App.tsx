@@ -1,17 +1,13 @@
+import { useState, useEffect, useRef } from 'react';
 import { config } from './config';
-import { Layout } from './components/Layout';
 import { useWallet } from './hooks/useWallet';
 import { ShikharGameGame } from './games/shikhar-game/ShikharGameGame';
+import { LandingPage } from './components/LandingPage';
 
 const GAME_ID = 'shikhar-game';
-const GAME_TITLE = import.meta.env.VITE_GAME_TITLE || 'zkPoker Game';
-const GAME_TAGLINE = import.meta.env.VITE_GAME_TAGLINE || 'On-chain game on Stellar';
-
-import { LandingPage } from './components/LandingPage';
-import { useState, useEffect } from 'react';
 
 export default function App() {
-  const { publicKey, isConnected, isConnecting, error, isDevModeAvailable } = useWallet();
+  const { publicKey, isConnected, isConnecting, error, isDevModeAvailable, connectDev, switchPlayer } = useWallet();
   const userAddress = publicKey ?? '';
   const contractId = config.contractIds[GAME_ID] || '';
   const hasContract = contractId && contractId !== 'YOUR_CONTRACT_ID';
@@ -19,56 +15,60 @@ export default function App() {
 
   const [currentView, setCurrentView] = useState<'landing' | 'game'>('landing');
 
-  // Apply theme class to body based on current view
+  // Auto-connect dev wallet when app mounts
+  const hasAttemptedConnection = useRef(false);
   useEffect(() => {
-    if (currentView === 'landing') {
-      document.body.classList.remove('theme-casino');
-      document.body.classList.add('theme-brutalist');
-    } else {
-      document.body.classList.remove('theme-brutalist');
-      document.body.classList.add('theme-casino');
+    if (!isConnected && !isConnecting && !hasAttemptedConnection.current) {
+      hasAttemptedConnection.current = true;
+      connectDev(1).catch(console.error);
     }
-  }, [currentView]);
+  }, [isConnected, isConnecting, connectDev]);
 
+  // ─── Landing ──────────────────────────────────────────────────────────────
   if (currentView === 'landing') {
     return <LandingPage onPlay={() => setCurrentView('game')} />;
   }
 
+  // ─── Game ─────────────────────────────────────────────────────────────────
+  // If setup not complete, show a blocking screen inside the casino frame
+  if (!hasContract || !devReady || !isConnected) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-[#090614]">
+        <div className="bg-[#140b2e]/90 border border-white/10 rounded-2xl p-10 max-w-sm w-full text-center space-y-4 shadow-2xl">
+          <div className="text-4xl">
+            {!hasContract ? '⚙️' : !devReady ? '💼' : '🔌'}
+          </div>
+          <h3 className="text-white font-black text-xl">
+            {!hasContract ? 'Contract Not Configured' : !devReady ? 'Dev Wallets Missing' : 'Connecting Wallet'}
+          </h3>
+          <p className="text-gray-400 text-sm leading-relaxed">
+            {!hasContract
+              ? 'Run bun run setup to deploy and configure testnet contract IDs.'
+              : !devReady
+                ? 'Run bun run setup to generate dev wallets for Player 1 and Player 2.'
+                : 'The dev wallet switcher is auto-connecting…'}
+          </p>
+          {error && <p className="text-red-400 text-xs">{error}</p>}
+          {isConnecting && <p className="text-blue-400 text-xs animate-pulse">Connecting…</p>}
+          <button
+            onClick={() => setCurrentView('landing')}
+            className="mt-2 text-xs text-gray-500 underline hover:text-white"
+          >
+            ← Back to Landing
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <Layout title={GAME_TITLE} subtitle={GAME_TAGLINE}>
-      {!hasContract ? (
-        <div className="card theme-brutalist-card">
-          <h3 className="gradient-text">Contract Not Configured</h3>
-          <p style={{ color: 'var(--color-ink-muted)', marginTop: '1rem' }}>
-            Run <code>bun run setup</code> to deploy and configure testnet contract IDs, or set
-            <code>VITE_SHIKHAR_GAME_CONTRACT_ID</code> in the root <code>.env</code>.
-          </p>
-        </div>
-      ) : !devReady ? (
-        <div className="card theme-brutalist-card">
-          <h3 className="gradient-text">Dev Wallets Missing</h3>
-          <p style={{ color: 'var(--color-ink-muted)', marginTop: '0.75rem' }}>
-            Run <code>bun run setup</code> to generate dev wallets for Player 1 and Player 2.
-          </p>
-        </div>
-      ) : !isConnected ? (
-        <div className="card theme-brutalist-card">
-          <h3 className="gradient-text">Connecting Dev Wallet</h3>
-          <p style={{ color: 'var(--color-ink-muted)', marginTop: '0.75rem' }}>
-            The dev wallet switcher auto-connects Player 1. Use the switcher to toggle players.
-          </p>
-          {error && <div className="notice error" style={{ marginTop: '1rem' }}>{error}</div>}
-          {isConnecting && <div className="notice info" style={{ marginTop: '1rem' }}>Connecting...</div>}
-        </div>
-      ) : (
-        <ShikharGameGame
-          userAddress={userAddress}
-          currentEpoch={1}
-          availablePoints={1000000000n}
-          onStandingsRefresh={() => { }}
-          onGameComplete={() => { }}
-        />
-      )}
-    </Layout>
+    <ShikharGameGame
+      userAddress={userAddress}
+      currentEpoch={1}
+      availablePoints={1000000000n}
+      onStandingsRefresh={() => { }}
+      onGameComplete={() => { }}
+      switchPlayerWallet={switchPlayer}
+    />
   );
 }
