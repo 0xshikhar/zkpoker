@@ -333,71 +333,120 @@ export function ShikharGameGame({ userAddress, onGameComplete }: ShikharGameGame
   const showOpponentCards = isFinished || (isShowdown && localGame?.winner !== null);
 
   // =====================================================================
+  // RENDER HELPER: Casino App Layout
+  // =====================================================================
+  const CasinoLayout = ({ children }: { children: React.ReactNode }) => (
+    <div className="w-[100vw] h-[100vh] fixed inset-0 flex flex-col font-sans overflow-hidden bg-transparent pointer-events-auto">
+      {/* Top Navigation */}
+      <header className="h-16 border-b border-white/10 flex items-center justify-between px-6 bg-[#0a0515]/80 backdrop-blur-md z-50">
+        <div className="flex items-center gap-8">
+          <div className="text-xl font-black italic tracking-tighter text-white">
+            <span className="text-[#ff4d4d]">BEST</span>bet
+          </div>
+          <nav className="hidden md:flex gap-6 text-xs font-bold uppercase tracking-wider text-gray-400">
+            <button className="text-gray-400 hover:text-white transition-colors">Casino</button>
+            <button className="text-gray-400 hover:text-white transition-colors">Sports</button>
+            <button className="text-[#fc6d26] border-b-2 border-[#fc6d26] pb-1">Poker</button>
+            <button className="text-gray-400 hover:text-white transition-colors">Roulette</button>
+            <button className="text-gray-400 hover:text-white transition-colors">Diamond</button>
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:flex bg-[#140b2e] rounded-full p-1 border border-white/10 items-center justify-center">
+            <span className="text-sm px-2">🇬🇧</span>
+          </div>
+          <button className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white px-5 py-2 rounded-lg text-xs font-bold shadow-lg transition-all border border-blue-400/50">
+            {userAddress ? `${userAddress.slice(0, 4)}...${userAddress.slice(-4)}` : 'Connect Wallet'}
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 relative h-[calc(100vh-64px)] overflow-hidden">
+        {/* Left Sidebar */}
+        <aside className="w-16 border-r border-white/10 flex flex-col items-center py-6 gap-6 bg-[#0a0515]/60 backdrop-blur-sm z-40">
+          <button className="w-10 h-10 rounded-xl hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all text-lg">👥</button>
+          <button className="w-10 h-10 rounded-xl bg-[#fc6d26]/20 text-[#fc6d26] flex items-center justify-center border border-[#fc6d26]/30 shadow-[0_0_10px_rgba(252,109,38,0.2)] transition-all text-lg relative">
+            🎁
+            <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500"></div>
+          </button>
+          <button className="w-10 h-10 rounded-xl hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all text-lg">🎮</button>
+          <button className="w-10 h-10 rounded-xl hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all text-lg">🤝</button>
+          <button className="w-10 h-10 rounded-xl hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all text-lg">🎧</button>
+        </aside>
+
+        {/* Main Content Area */}
+        <main className="flex-1 relative flex flex-col overflow-y-auto">
+          {children}
+
+          {/* Floating Chat Icon */}
+          <div className="absolute top-6 right-6 w-12 h-12 bg-white/10 backdrop-blur-md rounded-full border border-white/20 flex items-center justify-center text-xl cursor-pointer hover:bg-white/20 transition-all shadow-lg z-50">
+            💬
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+
+  // =====================================================================
   // RENDER: Lobby
   // =====================================================================
   if (mode === 'lobby') {
     return (
-      <div className="bg-white/80 backdrop-blur-xl rounded-2xl p-8 shadow-xl border border-gray-200">
-        <div className="text-center py-4">
-          <h2 className="text-4xl font-black bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 bg-clip-text text-transparent mb-1">
-            ZK Texas Hold'em ♠
-          </h2>
-          <p className="text-sm text-gray-600 font-semibold">
-            Trustless poker on Stellar • Soroban + RiscZero
-          </p>
-          <p className="text-xs text-gray-400 mt-0.5 mb-6">
-            Connected: <span className="font-mono text-purple-600">{userAddress.slice(0, 8)}...{userAddress.slice(-4)}</span>
-          </p>
-
-          <div className="flex justify-center mb-5">
-            <DemoToggles
-              zkEnabled={zkEnabled}
-              onChainEnabled={onChainEnabled}
-              onToggleZK={() => setZkEnabled(!zkEnabled)}
-              onToggleOnChain={() => setOnChainEnabled(!onChainEnabled)}
-            />
-          </div>
-
-          <div className="max-w-sm mx-auto space-y-3">
-            <button onClick={createGame} disabled={loading}
-              className="w-full py-4 rounded-xl font-bold text-lg text-white bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 disabled:opacity-50 active:scale-[0.98] transition-all shadow-xl">
-              {loading ? '⏳ Creating Game...' : '🎲 Create Game'}
-            </button>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={sessionInput}
-                onChange={(e) => setSessionInput(e.target.value)}
-                placeholder="Session ID"
-                className="flex-1 px-3 py-3 rounded-xl border-2 border-gray-200 text-sm font-mono text-center focus:outline-none focus:border-green-400"
-              />
-              <button onClick={joinGame} disabled={loading || !sessionInput}
-                className="px-5 py-3 rounded-xl font-bold text-sm text-white bg-blue-500 hover:bg-blue-600 disabled:opacity-50 active:scale-95 transition-all">
-                Join
-              </button>
+      <CasinoLayout>
+        <div className="flex w-full h-full items-center justify-center p-6">
+          <div className="bg-[#140b2e]/80 backdrop-blur-2xl rounded-3xl p-10 max-w-md w-full border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-black italic tracking-tighter text-white mb-2">
+                <span className="text-[#ff4d4d]">ZK</span> Poker
+              </h2>
+              <p className="text-xs text-gray-400 font-medium">
+                Trustless on-chain lobby • Session: {sessionId || 'New'}
+              </p>
             </div>
-          </div>
 
-          {error && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">{error}</div>
-          )}
+            <div className="flex justify-center mb-8">
+              <DemoToggles
+                zkEnabled={zkEnabled}
+                onChainEnabled={onChainEnabled}
+                onToggleZK={() => setZkEnabled(!zkEnabled)}
+                onToggleOnChain={() => setOnChainEnabled(!onChainEnabled)}
+              />
+            </div>
 
-          <div className="mt-8 grid grid-cols-3 gap-2.5 max-w-md mx-auto">
-            {[
-              { icon: '🔗', title: 'On-Chain', desc: 'Soroban state sync' },
-              { icon: '♠', title: '2 Windows', desc: 'Real multiplayer' },
-              { icon: '🔐', title: 'ZK Proofs', desc: 'RiscZero STARK' },
-            ].map((f, i) => (
-              <div key={i} className="p-2.5 bg-gray-50 rounded-xl border border-gray-100 text-center">
-                <div className="text-xl">{f.icon}</div>
-                <div className="text-[10px] font-bold text-gray-800 mt-0.5">{f.title}</div>
-                <div className="text-[9px] text-gray-400">{f.desc}</div>
+            <div className="space-y-4">
+              <button onClick={createGame} disabled={loading}
+                className="w-full py-4 rounded-xl font-bold text-sm uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(79,70,229,0.4)] border border-indigo-400/30">
+                {loading ? 'WAITING...' : 'CREATE NEW TABLE'}
+              </button>
+
+              <div className="relative flex items-center gap-3">
+                <div className="flex-1 border-t border-white/10"></div>
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">OR</span>
+                <div className="flex-1 border-t border-white/10"></div>
               </div>
-            ))}
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={sessionInput}
+                  onChange={(e) => setSessionInput(e.target.value)}
+                  placeholder="Enter Table ID"
+                  className="flex-1 px-4 py-3 bg-black/40 rounded-xl border border-white/10 text-sm font-mono text-center focus:outline-none focus:border-blue-500 text-white placeholder-gray-600"
+                />
+                <button onClick={joinGame} disabled={loading || !sessionInput}
+                  className="px-6 py-3 rounded-xl font-bold text-sm uppercase text-gray-900 bg-[#00f0ff] hover:bg-[#4dffff] disabled:opacity-50 active:scale-95 transition-all shadow-[0_0_15px_rgba(0,240,255,0.3)]">
+                  JOIN
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="mt-6 p-3 bg-red-900/40 border border-red-500/50 rounded-xl text-xs text-red-200 font-medium text-center">{error}</div>
+            )}
           </div>
         </div>
-      </div>
+      </CasinoLayout>
     );
   }
 
@@ -405,99 +454,98 @@ export function ShikharGameGame({ userAddress, onGameComplete }: ShikharGameGame
   // RENDER: Playing
   // =====================================================================
   return (
-    <div className="bg-white/80 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-gray-200">
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <h2 className="text-xl font-black bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">
-            ZK Texas Hold'em ♠
-          </h2>
-          <p className="text-[10px] text-gray-400 font-mono">
-            Session #{sessionId} • You are Player {myPlayerNum} • {zkEnabled ? '🔐 ZK' : ''} {onChainEnabled ? '🔗 On-Chain' : ''}
-          </p>
+    <CasinoLayout>
+      <div className="flex flex-col w-full h-full relative z-10 px-4">
+
+        {/* Status Header Overlay */}
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-40 bg-black/40 backdrop-blur-md border border-white/10 rounded-full px-8 py-2 flex items-center gap-4">
+          <span className="text-xs font-bold text-gray-400">SESSION #{sessionId}</span>
+          <div className="w-1 h-1 bg-white/30 rounded-full"></div>
+          <span className={`text-xs font-bold uppercase tracking-wider ${isMyTurn ? 'text-[#00f0ff]' : isFinished ? 'text-green-400' : 'text-orange-400'}`}>
+            {statusMsg || 'Loading table...'}
+          </span>
         </div>
-        <DemoToggles
-          zkEnabled={zkEnabled}
-          onChainEnabled={onChainEnabled}
-          onToggleZK={() => setZkEnabled(!zkEnabled)}
-          onToggleOnChain={() => setOnChainEnabled(!onChainEnabled)}
-        />
-      </div>
 
-      {/* Status */}
-      <div className={`mb-3 p-2 rounded-lg text-center text-xs font-bold ${isMyTurn ? 'bg-yellow-50 text-yellow-800 border border-yellow-200' :
-        isFinished ? 'bg-green-50 text-green-800 border border-green-200' :
-          'bg-blue-50 text-blue-700 border border-blue-200'
-        }`}>
-        {statusMsg || 'Loading game...'}
-      </div>
-
-      {/* Waiting */}
-      {(!localGame || onChainGame?.phase === GAME_PHASES.Setup) && (
-        <div className="text-center py-8">
-          <div className="text-4xl mb-3 animate-pulse">⏳</div>
-          <p className="text-sm text-gray-600 font-bold">Waiting for both players to commit...</p>
-          <p className="text-xs text-gray-400 mt-1">
-            Share session ID <span className="font-mono font-bold text-purple-600">#{sessionId}</span> with your opponent
-          </p>
-        </div>
-      )}
-
-      {/* Poker Table */}
-      {localGame && onChainGame && onChainGame.phase > GAME_PHASES.Setup && (
-        <>
-          <PokerTable
-            game={localGame}
-            viewingPlayer={myPlayerNum}
-            showOpponentCards={showOpponentCards}
-            onAction={(action, amount) => handleBet(action as BetAction, amount)}
+        {/* Demo Toggles Overlay */}
+        <div className="absolute top-6 left-6 z-40">
+          <DemoToggles
+            zkEnabled={zkEnabled}
+            onChainEnabled={onChainEnabled}
+            onToggleZK={() => setZkEnabled(!zkEnabled)}
+            onToggleOnChain={() => setOnChainEnabled(!onChainEnabled)}
           />
+        </div>
 
-          {loading && (
-            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-xl text-center">
-              <div className="text-sm font-bold text-blue-700 animate-pulse">⏳ Submitting to Soroban...</div>
-            </div>
-          )}
-
-          {/* Showdown */}
-          {isShowdown && zkEnabled && !zkProving && !zkProof && localGame.winner === null && (
-            <div className="mt-3 p-5 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-300 rounded-xl text-center">
-              <div className="text-3xl mb-2">🔐</div>
-              <h3 className="text-lg font-black text-gray-900 mb-1">Showdown!</h3>
-              <p className="text-xs text-gray-500 mb-3">Generate a ZK proof to reveal hands and claim victory.</p>
+        {/* Action / Showdown Modal Overlays */}
+        <div className="absolute top-20 right-6 z-40 w-72 flex flex-col gap-3">
+          {isShowdown && zkEnabled && !zkProving && !zkProof && localGame?.winner === null && (
+            <div className="p-5 bg-indigo-900/80 backdrop-blur-xl border border-indigo-500/50 rounded-2xl shadow-2xl">
+              <div className="text-2xl mb-2">🔐</div>
+              <h3 className="text-sm font-black text-white mb-1 uppercase tracking-wider">Showdown!</h3>
+              <p className="text-[10px] text-indigo-200 mb-4">Generate ZK proof to claim victory.</p>
               <button onClick={handleShowdown}
-                className="px-8 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 active:scale-95 transition-all shadow-lg">
-                ⚡ Generate ZK Proof & Reveal
+                className="w-full py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest text-[#0a051c] bg-[#00f0ff] hover:bg-white active:scale-95 transition-all">
+                GENERATE PROOF
               </button>
             </div>
           )}
 
-          {isShowdown && !zkEnabled && localGame.winner === null && (
-            <div className="mt-3 p-5 bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-300 rounded-xl text-center">
-              <button onClick={() => { const r = determineWinner(localGame); setLocalGame(r); }}
-                className="px-8 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-yellow-500 to-amber-600 active:scale-95 transition-all shadow-lg">
-                Reveal Hands
+          {isShowdown && !zkEnabled && localGame?.winner === null && (
+            <div className="p-5 bg-amber-900/80 backdrop-blur-xl border border-amber-500/50 rounded-2xl shadow-2xl">
+              <button onClick={() => { const r = determineWinner(localGame!); setLocalGame(r); }}
+                className="w-full py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest text-[#0a051c] bg-[#fdda24] hover:bg-white active:scale-95 transition-all">
+                REVEAL HANDS
               </button>
             </div>
           )}
 
-          {zkProving && <div className="mt-3"><ZKProofOverlay progress={zkProgress} proof={null} /></div>}
-          {zkProof?.verified && <div className="mt-3"><ZKProofOverlay progress={100} proof={zkProof} /></div>}
+          {zkProving && <ZKProofOverlay progress={zkProgress} proof={null} />}
+          {zkProof?.verified && <ZKProofOverlay progress={100} proof={zkProof} />}
 
-          {(isFinished || localGame.phase === 'FINISHED') && localGame.winner && (
-            <div className="mt-3 space-y-3">
+          {(isFinished || localGame?.phase === 'FINISHED') && localGame?.winner && (
+            <div className="p-5 bg-green-900/80 backdrop-blur-xl border border-green-500/50 rounded-2xl shadow-2xl space-y-3">
               <WinnerAnnouncement winner={localGame.winner} winnerHand={localGame.winnerHand || ''} pot={localGame.pot} />
               <button onClick={() => { setMode('lobby'); setLocalGame(null); setOnChainGame(null); setSessionId(null); setZkProof(null); }}
-                className="w-full py-3 rounded-xl font-bold text-sm text-gray-700 bg-gradient-to-r from-gray-200 to-gray-300 hover:from-gray-300 hover:to-gray-400 active:scale-[0.98] transition-all shadow-lg">
-                🃏 Back to Lobby
+                className="w-full mt-2 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest text-white border border-white/20 hover:bg-white/10 active:scale-95 transition-all">
+                BACK TO LOBBY
               </button>
             </div>
           )}
-        </>
-      )}
 
-      {error && (
-        <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">{error}</div>
-      )}
-    </div>
+          {loading && (
+            <div className="p-3 bg-blue-900/60 backdrop-blur-md border border-blue-500/30 rounded-xl text-center shadow-lg">
+              <span className="text-[10px] font-bold text-blue-300 tracking-wider animate-pulse uppercase">TRANSACTING...</span>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-3 bg-red-900/80 backdrop-blur-md border border-red-500/50 rounded-xl shadow-lg">
+              <span className="text-[10px] font-bold text-red-200">{error}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Central Table Area Container */}
+        <div className="flex-1 flex items-center justify-center w-full h-full pb-10">
+          {(!localGame || onChainGame?.phase === GAME_PHASES.Setup) ? (
+            <div className="text-center p-8 bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl">
+              <div className="text-4xl mb-4 animate-spin text-[#00f0ff] delay-150">⏳</div>
+              <p className="text-sm text-gray-300 font-bold uppercase tracking-wider mb-2">Waiting for opponent</p>
+              <p className="text-xs text-gray-500">
+                Share <span className="text-[#00f0ff] font-mono px-2 py-1 bg-black/50 rounded">#{sessionId}</span> with Player 2.
+              </p>
+            </div>
+          ) : (
+            <PokerTable
+              game={localGame}
+              viewingPlayer={myPlayerNum}
+              showOpponentCards={showOpponentCards}
+              onAction={(action, amount) => handleBet(action as BetAction, amount)}
+            />
+          )}
+        </div>
+
+      </div>
+    </CasinoLayout>
   );
 }
