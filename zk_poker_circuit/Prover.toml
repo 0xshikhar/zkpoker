@@ -1,0 +1,10 @@
+
+p1_hole_cards = ["1", "14"]
+p2_hole_cards = ["2", "13"]
+deck_seed = "12345"
+
+p1_commitment = "0x17837fa5763f2fc1668a38154b2666ca543b75c1249d8550a87c332b0d672a33" 
+p2_commitment = "0x1e4cbfd4cdfa3618a8641dee409850aa68d218deec02d6c6a16bed80fccb258e"
+
+community_cards = ["3", "4", "15", "17", "22"]
+winner_id = "2"
