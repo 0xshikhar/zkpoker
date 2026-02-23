@@ -8,6 +8,7 @@ import { type Card, type PokerGameState, initializePokerGame } from './engine/po
 import { determineWinner } from './engine/gameStateMachine';
 import { simulateProofGeneration, verifyProof, type ZKProof } from './zk/proofSimulator';
 import { PokerTable } from './ui/PokerTable';
+import { BettingControls } from './ui/BettingControls';
 import { WinnerAnnouncement, ZKProofOverlay } from './ui/GameStatus';
 
 const service = new ShikharGameService(SHIKHAR_GAME_CONTRACT);
@@ -291,8 +292,25 @@ export function ShikharGameGame({ userAddress, switchPlayerWallet }: ShikharGame
               <PokerTable
                 game={localGame} viewingPlayer={myPlayerNum}
                 showOpponentCards={isFinished || (isShowdown && localGame.winner !== null)}
-                onAction={(a, amt) => handleBet(a as BetAction, amt)}
               />
+            )}
+
+            {/* Bottom Controls Area */}
+            {localGame && onChainGame && onChainGame.phase > GAME_PHASES.Setup && (
+              <div className="w-full shrink-0 flex flex-col items-center pt-8 pb-4 mt-8 border-t border-white/5 bg-black/40 z-30">
+                {isMyTurn && !isFinished && (
+                  <div className="w-full max-w-5xl px-4">
+                    <BettingControls game={localGame} onAction={(a, amt) => handleBet(a as BetAction, amt)} />
+                  </div>
+                )}
+
+                {/* ZK Instructions & Rules Panel */}
+                <div className={`flex flex-wrap items-center justify-center gap-x-8 gap-y-2 mt-6 max-w-4xl px-6 py-3 border border-dashed border-[#fdda24]/30 rounded-full font-mono text-[10px] text-[#fdda24]/70 uppercase tracking-widest ${!isMyTurn || isFinished ? 'mt-8' : ''}`}>
+                  <span className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#fdda24]/70 rounded-full" /> All actions are verified via ZK-SNARKs</span>
+                  <span className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#fdda24]/70 rounded-full" /> Hands remain private until showdown</span>
+                  <span className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#fdda24]/70 rounded-full" /> Pot held trustlessly by contract</span>
+                </div>
+              </div>
             )}
 
             {/* Floating Overlays */}

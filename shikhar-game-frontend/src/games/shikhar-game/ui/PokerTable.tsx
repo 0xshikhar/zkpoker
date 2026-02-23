@@ -1,16 +1,14 @@
 import type { PokerGameState, BettingAction } from '../engine/pokerEngine';
 import { PlayerPanel } from './PlayerPanel';
 import { CommunityCards } from './CommunityCards';
-import { BettingControls } from './BettingControls';
 
 interface PokerTableProps {
     game: PokerGameState;
     viewingPlayer: 1 | 2;
     showOpponentCards: boolean;
-    onAction: (action: BettingAction, amount?: number) => void;
 }
 
-export function PokerTable({ game, viewingPlayer, showOpponentCards, onAction }: PokerTableProps) {
+export function PokerTable({ game, viewingPlayer, showOpponentCards }: PokerTableProps) {
     const isFinished = game.phase === 'FINISHED' || game.phase === 'SHOWDOWN';
     const myNum = viewingPlayer;
     const oppNum = myNum === 1 ? 2 : 1;
@@ -93,12 +91,6 @@ export function PokerTable({ game, viewingPlayer, showOpponentCards, onAction }:
                 />
             </div>
 
-            {/* ── Betting Controls ───────────────────────────────────────── */}
-            <div className="absolute bottom-0 w-full z-30">
-                {isMyTurn && !myPlayer.folded && !myPlayer.isAllIn && (
-                    <BettingControls game={game} onAction={onAction} />
-                )}
-            </div>
         </div>
     );
 }
