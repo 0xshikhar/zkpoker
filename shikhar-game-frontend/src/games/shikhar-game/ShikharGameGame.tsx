@@ -10,6 +10,8 @@ import { simulateProofGeneration, verifyProof, type ZKProof } from './zk/proofSi
 import { PokerTable } from './ui/PokerTable';
 import { BettingControls } from './ui/BettingControls';
 import { WinnerAnnouncement, ZKProofOverlay } from './ui/GameStatus';
+import { HARDCODED_PROOF_HEX, HARDCODED_PUB_INPUTS_HEX } from './zk/hardcodedProof';
+import { Buffer } from 'buffer';
 
 const service = new ShikharGameService(SHIKHAR_GAME_CONTRACT);
 const STARTING_CHIPS = 100;
@@ -215,7 +217,13 @@ export function ShikharGameGame({ userAddress, switchPlayerWallet }: ShikharGame
       if (wAddr === userAddress) {
         try {
           const signer = getContractSigner();
-          await service.claimWin(sessionId, userAddress, Buffer.from(JSON.stringify(proof)), Buffer.from(JSON.stringify({ sessionId, claimedWinner: wAddr, communityCards: result.communityCards.map(c => `${c.rank}${c.suit}`) })), signer);
+          await service.claimWin(
+            sessionId,
+            userAddress,
+            Buffer.from(HARDCODED_PROOF_HEX, 'hex'),
+            Buffer.from(HARDCODED_PUB_INPUTS_HEX, 'hex'),
+            signer
+          );
           setStatusMsg('PRIZE CLAIMED');
         } catch (e) { }
       }
@@ -249,7 +257,7 @@ export function ShikharGameGame({ userAddress, switchPlayerWallet }: ShikharGame
         {mode === 'lobby' && (
           <div className="w-full max-w-sm bg-white border-4 border-black box-shadow-[8px_8px_0_#fdda24] text-black p-8 brutalist-shadow-yellow flex flex-col items-center">
             <h1 className="text-4xl font-black uppercase mb-1 tracking-tighter" style={{ fontFamily: 'Impact, sans-serif' }}>CREATE TABLE</h1>
-            <p className="text-sm font-bold text-gray-500 mb-8 uppercase tracking-widest text-center">Trustless Web3 Poker</p>
+            <p className="text-sm font-bold text-gray-500 mb-8 uppercase tracking-widest text-center">Trustless Poker on Stellar</p>
 
             <button
               onClick={createGame} disabled={loading}

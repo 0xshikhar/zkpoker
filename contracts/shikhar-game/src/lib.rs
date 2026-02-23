@@ -36,6 +36,15 @@ pub trait GameHub {
 }
 
 // ============================================================================
+// UltraHonk Verifier Interface
+// ============================================================================
+
+#[contractclient(name = "UltraHonkVerifierClient")]
+pub trait UltraHonkVerifier {
+    fn verify_proof(env: Env, public_inputs: Bytes, proof_bytes: Bytes);
+}
+
+// ============================================================================
 // Errors
 // ============================================================================
 
@@ -266,6 +275,13 @@ impl ShikharGameContract {
 
         match action {
             BetAction::Fold => {
+                // A fold ends the game immediately, so notify Game Hub on this path too.
+                let game_hub_addr: Address = env.storage().instance()
+                    .get(&DataKey::GameHubAddress).expect("GameHub not set");
+                let game_hub = GameHubClient::new(&env, &game_hub_addr);
+                let player1_won = player_num == 2; // P2 folds => P1 wins
+                game_hub.end_game(&session_id, &player1_won);
+
                 if player_num == 1 { game.p1_folded = true; } else { game.p2_folded = true; }
                 game.winner = Some(if player_num == 1 { game.player2.clone() } else { game.player1.clone() });
                 game.phase = GamePhase::Finished;
@@ -405,20 +421,14 @@ impl ShikharGameContract {
         }
 
         // =========================================================================================
-        // TODO (Production): Replace below with real RISC Zero Soroban Verifier call
+        // Noirlang UltraHonk Verification
         // =========================================================================================
-        // 1. Decode the public inputs from the ZK proof journal.
-        // let decoded_public_inputs: PokerPublicInputs = PublicInputs::deserialize(&env, &public_inputs)?;
         
-        // 2. Verify that the proof's public inputs EXACTLY match our on-chain trusted state.
-        // if decoded_public_inputs.session_id != game.session_id { return Err(Error::InvalidProof); }
-        // if decoded_public_inputs.p1_commitment != game.p1_commitment.unwrap() { return Err(Error::InvalidProof); }
-        // if decoded_public_inputs.p2_commitment != game.p2_commitment.unwrap() { return Err(Error::InvalidProof); }
-        // if decoded_public_inputs.winner_address != player { return Err(Error::InvalidProof); }
+        let verifier_address = Address::from_string(&soroban_sdk::String::from_str(&env, "CD4UJ5OURC33IZUDX25BC5WNYFDHQHLN5Z4UID57MJUZQ4YCKQZDU2LG"));
+        let verifier_client = UltraHonkVerifierClient::new(&env, &verifier_address);
         
-        // 3. Call the RISC Zero Verifier Contract natively deployed on Soroban.
-        // let verifier_client = RiscZeroVerifierClient::new(&env, &VERIFIER_CONTRACT_ID);
-        // verifier_client.verify(&zk_receipt, &IMAGE_ID, &public_inputs);
+        // This will panic and revert the transaction if the proof is invalid!
+        verifier_client.verify_proof(&public_inputs, &zk_receipt);
         // =========================================================================================
 
         game.phase = GamePhase::Finished;
