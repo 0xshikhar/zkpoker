@@ -17,10 +17,10 @@ export function PokerTable({ game, viewingPlayer, showOpponentCards }: PokerTabl
     const isMyTurn = game.activePlayer === myNum && !isFinished;
 
     return (
-        <div className="relative flex flex-col items-center w-full max-w-5xl mx-auto" style={{ minHeight: '600px' }}>
+        <div className="flex flex-col items-center justify-center w-full grow max-w-6xl mx-auto py-8">
 
             {/* ── Opponent (top) ─────────────────────────────────────────── */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20">
+            <div className="z-20 mb-[-60px]">
                 <PlayerPanel
                     player={oppPlayer} playerNum={oppNum}
                     isActive={game.activePlayer === oppNum && !isFinished}
@@ -30,60 +30,63 @@ export function PokerTable({ game, viewingPlayer, showOpponentCards }: PokerTabl
             </div>
 
             {/* ── 3D Glassmorphic Brutalist Table ────────────────────────── */}
-            <div className="relative z-10 w-full px-4" style={{ marginTop: '160px', marginBottom: '160px' }}>
+            <div className="relative z-10 w-full px-4">
                 <div
-                    className="w-full h-[280px] rounded-[140px] border-4 border-[#fdda24] flex flex-col items-center justify-center gap-6 relative"
+                    className="w-full h-[380px] rounded-[190px] border-[6px] border-[#fdda24] flex flex-col items-center justify-center gap-8 relative"
                     style={{
-                        background: 'linear-gradient(180deg, rgba(15,15,15,0.9) 0%, rgba(0,0,0,0.95) 100%)',
-                        boxShadow: '0 20px 40px rgba(0,0,0,0.8), inset 0 2px 20px rgba(253,218,36,0.15), 12px 12px 0px rgba(253,218,36,0.2)'
+                        background: 'linear-gradient(180deg, rgba(8,8,8,0.95) 0%, rgba(2,2,2,0.98) 100%)',
+                        boxShadow: '0 30px 60px rgba(0,0,0,0.9), inset 0 4px 30px rgba(253,218,36,0.15), 16px 16px 0px rgba(253,218,36,0.2)'
                     }}
                 >
-                    {/* Inner felt outline */}
-                    <div className="absolute inset-6 rounded-[120px] border-2 border-dashed border-white/20 pointer-events-none" />
+                    {/* Ring decals around the table edge */}
+                    <div className="absolute top-4 bottom-4 left-10 right-10 rounded-[150px] border opacity-[0.05] border-white pointer-events-none" />
+                    <div className="absolute top-8 bottom-8 left-16 right-16 rounded-[130px] border-2 border-dashed border-[#fdda24]/10 pointer-events-none" />
 
                     {/* Subtle grid texture overlay for the "ZK" tech feel */}
                     <div
-                        className="absolute inset-0 rounded-[140px] opacity-[0.03] pointer-events-none"
+                        className="absolute inset-0 rounded-[190px] opacity-[0.04] pointer-events-none mix-blend-overlay"
                         style={{
-                            backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
-                            backgroundSize: '20px 20px'
+                            backgroundImage: 'linear-gradient(#fdda24 1px, transparent 1px), linear-gradient(90deg, #fdda24 1px, transparent 1px)',
+                            backgroundSize: '24px 24px'
                         }}
                     />
 
+                    {/* Left/Right Table ZK Tech Accents */}
+                    <div className="absolute left-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 opacity-20 pointer-events-none hidden md:flex">
+                        <span className="font-mono text-xs text-[#fdda24] rotate-[-90deg] tracking-widest whitespace-nowrap">ZERO-KNOWLEDGE TRUSS</span>
+                        <div className="w-1 h-32 bg-[#fdda24]" />
+                    </div>
+                    <div className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 opacity-20 pointer-events-none hidden md:flex">
+                        <span className="font-mono text-xs text-[#fdda24] rotate-[90deg] tracking-widest whitespace-nowrap">CRYPTOGRAPHIC PROOFS</span>
+                        <div className="w-1 h-32 bg-[#fdda24]" />
+                    </div>
+
                     {/* Central Area: Pot & Community Cards */}
-                    <div className="relative z-10 flex flex-col items-center gap-4 w-full px-12 mt-4">
+                    <div className="relative z-10 flex flex-col items-center gap-6 w-full px-12">
 
                         {/* Phase & Pot Badge */}
-                        <div className="flex items-center gap-4 bg-black/60 backdrop-blur-md px-8 py-3 border-2 border-white/20 shadow-[0_8px_16px_rgba(0,0,0,0.5)] rounded-full">
-                            <span className="text-sm font-black uppercase text-[#fdda24] tracking-widest bg-[#fdda24]/10 px-3 py-1 rounded">
+                        <div className="flex items-center gap-6 bg-black/80 backdrop-blur-xl px-10 py-4 border-2 border-white/10 shadow-[0_12px_24px_rgba(0,0,0,0.8)] rounded-full">
+                            <span className="text-base font-black uppercase text-[#fdda24] tracking-widest bg-[#fdda24]/10 px-4 py-1.5 rounded-sm border border-[#fdda24]/30">
                                 {game.phase}
                             </span>
-                            <div className="w-px h-6 bg-white/20" />
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-sm font-bold text-gray-400">TOTAL POT</span>
-                                <span className="text-3xl font-black text-white">${game.pot.toFixed(2)}</span>
+                            <div className="w-px h-8 bg-white/20" />
+                            <div className="flex items-baseline gap-3">
+                                <span className="text-xs font-bold text-gray-500 tracking-widest uppercase">Total Pot</span>
+                                <span className="text-4xl font-black text-white">${game.pot.toFixed(2)}</span>
                             </div>
                         </div>
 
                         {/* Community Cards */}
-                        <div className="relative z-10 bg-black/40 p-4 rounded-2xl border border-white/5 backdrop-blur-sm shadow-inner w-auto">
+                        <div className="relative z-10 bg-black/60 p-5 rounded-2xl border border-white/5 backdrop-blur-md shadow-inner">
                             <CommunityCards cards={game.communityCards} />
                         </div>
                     </div>
 
-                    {/* Turn Indicator */}
-                    {!isFinished && (
-                        <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 z-20">
-                            <div className={`px-8 py-3 rounded-full border-2 font-black uppercase text-sm tracking-widest whitespace-nowrap shadow-xl backdrop-blur-md ${isMyTurn ? 'bg-[#fdda24]/90 border-[#fdda24] text-black shadow-[0_0_20px_rgba(253,218,36,0.4)]' : 'bg-black/80 border-gray-600 text-gray-400'}`}>
-                                {isMyTurn ? 'YOUR TURN TO ACT' : `WAITING FOR PLAYER ${game.activePlayer}`}
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
 
             {/* ── My Player (bottom) ─────────────────────────────────────── */}
-            <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-20">
+            <div className="z-20 mt-[-60px]">
                 <PlayerPanel
                     player={myPlayer} playerNum={myNum}
                     isActive={isMyTurn} showCards={true}
