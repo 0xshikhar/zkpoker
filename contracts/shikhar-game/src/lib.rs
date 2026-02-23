@@ -180,7 +180,7 @@ impl ShikharGameContract {
             &player2_points,
         );
 
-        // Use session_id as deck seed (deterministic — both clients derive same deck)
+        // deck_seed = 0 initially; derived from both commitments in commit_deck
         let game = Game {
             player1: player1.clone(),
             player2: player2.clone(),
@@ -188,7 +188,7 @@ impl ShikharGameContract {
             player2_points,
             p1_commitment: None,
             p2_commitment: None,
-            deck_seed: session_id as u64,
+            deck_seed: 0,
             // Post blinds: P1 = small blind, P2 = big blind
             pot: SMALL_BLIND + BIG_BLIND,
             current_bet: BIG_BLIND,
@@ -235,8 +235,22 @@ impl ShikharGameContract {
             return Err(Error::NotPlayer);
         }
 
-        // Both committed → move to PreFlop
+        // Both committed → derive deck seed from SHA-256(p1_commitment || p2_commitment)
+        // This ensures NEITHER player alone controls the deck shuffle.
         if game.p1_commitment.is_some() && game.p2_commitment.is_some() {
+            let p1c = game.p1_commitment.clone().unwrap();
+            let p2c = game.p2_commitment.clone().unwrap();
+            let mut combined = Bytes::new(&env);
+            combined.append(&Bytes::from_slice(&env, p1c.to_array().as_slice()));
+            combined.append(&Bytes::from_slice(&env, p2c.to_array().as_slice()));
+            let hash = env.crypto().sha256(&combined);
+            // Take the first 8 bytes of the hash as the deck seed
+            let hash_bytes = hash.to_array();
+            let seed = u64::from_be_bytes([
+                hash_bytes[0], hash_bytes[1], hash_bytes[2], hash_bytes[3],
+                hash_bytes[4], hash_bytes[5], hash_bytes[6], hash_bytes[7],
+            ]);
+            game.deck_seed = seed;
             game.phase = GamePhase::PreFlop;
         }
 

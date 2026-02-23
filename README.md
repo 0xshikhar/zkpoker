@@ -38,6 +38,21 @@ What is fully implemented and deployed today:
 
 In this repo hackathon build, the proof payload generation has been integrated via a node script that natively runs Aztec `bb` proofs (using `pack_proof_for_frontend.sh`) due to OS-level sandboxing, and the frontend submits those mathematically sound proofs to the network!
 
+## Card Privacy — Split-Entropy Commit-Reveal
+
+zkPoker implements **provably fair deck shuffling** using a split-entropy commit-reveal scheme:
+
+1. **Each player generates a random 32-byte secret** and commits `SHA-256(secret)` on-chain via `commit_deck(...)`.
+2. **The deck seed is derived on-chain** from `SHA-256(p1_commitment || p2_commitment)` — **neither player alone controls the shuffle**.
+3. **Opponent hole cards are hidden** in the UI until showdown. Players only see their own 2 cards.
+4. **At showdown**, the ZK proof cryptographically verifies the winner against the committed deck state.
+
+| Property      | Guarantee                                                     |
+| ------------- | ------------------------------------------------------------- |
+| **Fairness**  | Neither player alone can predict or manipulate the deck order |
+| **Integrity** | UltraHonk ZK proof verifies the correct winner on-chain       |
+| **Privacy**   | Opponent cards hidden until showdown                          |
+
 ## Repo Layout (zkPoker-Relevant)
 
 - `contracts/shikhar-game/` - Soroban zkPoker contract (betting/game state machine)
